@@ -1,6 +1,6 @@
 # Validación contra dumps reales
 
-Última validación: 20 de octubre de 2026.
+Última validación: 27 de diciembre de 2026.
 
 ## Condiciones de entrada
 
@@ -115,6 +115,10 @@ Se consultaron los módulos de lectura de los tres workspaces reales y todos res
 - Conversión CIA desde ambos workspaces mediante el `makerom` arm64 incluido: HTTP 200 y archivos generados correctamente.
 - Tamaños CIA generados: X `1.801.081.792` bytes; ORAS `1.890.329.536` bytes.
 - Los CIA nuevos se generan sin cifrado de contenido (`EnableCrypt: false`) y la ROM intermedia marca el NCCH con `NoCrypto`; `makerom -ciatocci` volvió a leer correctamente el CIA de X.
+- Validación del 27 de diciembre de 2026:
+  - **Tutores Gen. VI (`TutorGen6Editor` / `WorkspaceInspector`)** contra `X-extracted` y `OR-extracted`: en Pokémon X la firma `VanillaSignature` produjo un falso positivo en el offset `0x45213f`, leyendo basura de memoria como Move IDs (riesgo de corrupción en `code.bin`). En Omega Ruby resolvió con exactitud en `0x4960f8` y el export generó un diff exacto de 2 bytes en `luma/titles/000400000011C400/exefs/.code.bin`. Con base en esto se restringió el editor exclusivamente a **OR/AS** (en paridad total con WinForms), se añadió validación de rango de Move IDs y se actualizó la UI web a `Move Tutors OR/AS`.
+  - **Parche de redirección (`rom2:`)** contra `X-extracted`, `OR-extracted` y `UM-extracted`: la inspección binaria confirmó que los dumps base retail v1.0 no contienen `rom2:` (esa cadena solo está presente en el `.code.bin` de actualizaciones oficiales `update CIA v1.x`). `ProjectTools.CreateRedirectPatch` rechaza correctamente dumps base v1.0 e informa explícitamente este requisito.
+  - **`RebuildCia` (trimmed) + round-trip `makerom -ciatocci`**: revalidado contra `X-extracted` manteniendo intactos todos los hashes SHA-256 del workspace de origen.
 
 También se comprobó específicamente el caso que motivó esta validación: los `.code.bin` reales estaban comprimidos y no tenían tamaño múltiplo de `0x200`; Poké Mart y TMs/HMs exportaron correctamente su copia normalizada sin exigir una conversión manual.
 
@@ -135,6 +139,6 @@ Ante un fallo de consola, conservar el ZIP, el workspace original y el `titleId`
 
 ## Conversión CIA con makerom incluido
 
-La primera ejecución contra el workspace real de X confirmó que el binario incluido se detecta y se ejecuta, pero rechazó el `.3ds` reconstruido por las firmas retail del contenido (`AccessDesc Sigcheck Failed`). La conversión ahora usa `-ignoresign`, un RSF temporal con `EnableCrypt: false` y un NCCH marcado `NoCrypto`, porque el workspace contiene ExeFS/RomFS planos después de la extracción. La ejecución completa desde el endpoint terminó correctamente para X y ORAS, el CIA de X pasó una lectura de vuelta con `makerom` y su instalación/apertura se validó manualmente en Azahar. Antes de publicar un CIA nuevo, la aplicación valida su cabecera, los rangos del primer NCCH y la presencia de exheader, ExeFS y RomFS. El constructor también acepta una carpeta de parche de redirección y verifica su manifiesto v2 contra la versión, el Title ID, el `code.bin` y los archivos fuente antes de integrar `.code.bin` y `a0/` en un workspace temporal; el flujo combinado aún requiere validación con un dump real.
+La primera ejecución contra el workspace real de X confirmó que el binario incluido se detecta y se ejecuta, pero rechazó el `.3ds` reconstruido por las firmas retail del contenido (`AccessDesc Sigcheck Failed`). La conversión ahora usa `-ignoresign`, un RSF temporal con `EnableCrypt: false` y un NCCH marcado `NoCrypto`, porque el workspace contiene ExeFS/RomFS planos después de la extracción. La ejecución completa desde el endpoint terminó correctamente para X y ORAS, el CIA de X pasó una lectura de vuelta con `makerom` y su instalación/apertura se validó manualmente en Azahar. Antes de publicar un CIA nuevo, la aplicación valida su cabecera, los rangos del primer NCCH y la presencia de exheader, ExeFS y RomFS. El constructor también acepta una carpeta de parche de redirección y verifica su manifiesto v2 contra la versión, el Title ID, el `code.bin` y los archivos fuente antes de integrar `.code.bin` y `a0/` en un workspace temporal; como los dumps base retail v1.0 no contienen `rom2:`, el flujo combinado requiere validarse con un dump de actualización oficial (`update CIA v1.x`).
 
 Los CIA generados antes de esta corrección pueden mostrar en Azahar `Blocked unauthorized encrypted CIA installation`; deben descartarse para esta prueba y regenerarse desde la aplicación actualizada.

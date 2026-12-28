@@ -41,7 +41,7 @@ public class EditorEndToEndTests : IDisposable
         Assert.True(response.Modules.Single(module => module.Id == "gift6").SourceAvailable);
         Assert.True(response.Modules.Single(module => module.Id == "static").SourceAvailable);
         Assert.True(response.Modules.Single(module => module.Id == "trainers").SourceAvailable);
-        Assert.True(response.Modules.Single(module => module.Id == "tutors6").SourceAvailable);
+        Assert.False(response.Modules.Single(module => module.Id == "tutors6").SourceAvailable);
         Assert.True(response.Modules.Single(module => module.Id == "marts6").SourceAvailable);
         Assert.True(response.SmdhReady);
         Assert.True(response.Modules.Single(module => module.Id == "smdh").SourceAvailable);
@@ -208,6 +208,85 @@ public class EditorEndToEndTests : IDisposable
         Assert.False(response.Modules.Single(module => module.Id == "marts6").SourceAvailable);
         Assert.False(response.Modules.Single(module => module.Id == "opowers").SourceAvailable);
         Assert.Contains("ExeFS", response.Modules.Single(module => module.Id == "marts6").Requirement);
+    }
+
+    [Fact]
+    public void OrasDemoWorkspaceEnablesApplicableGen6Modules()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"pk3ds-orasdemo-{Guid.NewGuid():N}");
+        try
+        {
+            var romFs = Path.Combine(root, "RomFS");
+            var exeFs = Path.Combine(root, "ExeFS");
+            Directory.CreateDirectory(exeFs);
+
+            // FILECOUNT_ORASDEMO = 301 single-character files under RomFS/a/
+            for (var fileNumber = 0; fileNumber < 301; fileNumber++)
+            {
+                var path = Path.Combine(romFs, "a",
+                    (fileNumber / 100 % 10).ToString(),
+                    (fileNumber / 10 % 10).ToString(),
+                    (fileNumber % 10).ToString());
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllBytes(path, []);
+            }
+
+            // Populate non-empty GARC placeholders for ORASDEMO using GARCReference_AO
+            var requiredGarcs = new[]
+            {
+                "personal", "evolution", "levelup", "eggmove", "encdata",
+                "trclass", "trdata", "trpoke", "gametext", "storytext",
+                "move", "item", "megaevo",
+            };
+            foreach (var name in requiredGarcs)
+            {
+                var reference = GARCReference.GARCReference_AO.First(r => r.Name == name);
+                var fileNumber = reference.LanguageVariant
+                    ? reference.GetRelativeGARC(1).FileNumber
+                    : reference.FileNumber;
+                var path = Path.Combine(romFs, "a",
+                    (fileNumber / 100 % 10).ToString(),
+                    (fileNumber / 10 % 10).ToString(),
+                    (fileNumber % 10).ToString());
+                File.WriteAllBytes(path, [0x47, 0x41, 0x52, 0x43]);
+            }
+
+            File.WriteAllBytes(Path.Combine(romFs, "DllField.cro"), [1]);
+            File.WriteAllBytes(Path.Combine(romFs, "DllPoke3Select.cro"), [1]);
+            File.WriteAllBytes(Path.Combine(romFs, "DllBattle.cro"), [1]);
+            File.WriteAllBytes(Path.Combine(exeFs, "code.bin"), new byte[0x200]);
+
+            var response = WorkspaceInspector.Inspect(new WorkspaceRequest(root));
+
+            Assert.Equal("ORASDEMO", response.GameVersion);
+            Assert.True(response.IsComplete);
+            Assert.True(response.CodeBinReady);
+
+            foreach (var moduleId in new[]
+            {
+                "personal", "evolutions", "levelup", "eggmove", "wild",
+                "trainers", "moves", "items", "static", "text", "mega",
+                "owse", "tm", "shiny-rate", "pickup6", "marts6",
+                "opowers", "starter", "gift6", "typechart",
+            })
+            {
+                Assert.True(
+                    response.Modules.Single(module => module.Id == moduleId).SourceAvailable,
+                    $"Expected module '{moduleId}' to be available for ORASDEMO.");
+            }
+
+            Assert.Equal("CRO", response.Modules.Single(module => module.Id == "static").Area);
+            Assert.Equal("CRO", response.Modules.Single(module => module.Id == "typechart").Area);
+            Assert.Equal("GARC encdata", response.Modules.Single(module => module.Id == "wild").Requirement);
+
+            foreach (var unavailableId in new[] { "tutors6", "pickup", "tutors", "marts" })
+                Assert.False(response.Modules.Single(module => module.Id == unavailableId).SourceAvailable);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
     }
 
     [Fact]
@@ -485,11 +564,17 @@ public class EditorEndToEndTests : IDisposable
     }
 
     [Fact]
-    public void TutorGen6ReadsAndExportsCodeBin()
+    public void TutorGen6ReadsAndExportsCodeBinInOras()
     {
-        var table = TutorGen6Editor.GetTable(new TutorGen6TableRequest(_workspace.RomFs));
+        using var oras = new SyntheticOrasWorkspace(moveCount: 12);
+        oras.WriteTutorCodeBin();
 
-        Assert.Equal("XY", table.GameVersion);
+        var inspected = WorkspaceInspector.Inspect(new WorkspaceRequest(oras.Root));
+        Assert.True(inspected.Modules.Single(module => module.Id == "tutors6").SourceAvailable);
+
+        var table = TutorGen6Editor.GetTable(new TutorGen6TableRequest(oras.RomFs));
+
+        Assert.Equal("ORAS", table.GameVersion);
         Assert.Equal([15, 17, 16, 15], table.Groups.Select(group => group.Moves.Length));
         Assert.Equal(1, table.Groups[0].Moves[0]);
 
@@ -498,10 +583,29 @@ public class EditorEndToEndTests : IDisposable
             Moves = group.Moves.Select((move, index) => groupIndex == 0 && index == 0 ? 2 : move).ToArray(),
         }).ToArray();
         var result = TutorGen6Editor.Export(new TutorGen6ExportRequest(
-            _workspace.RomFs, _workspace.OutputDirectory, SyntheticWorkspace.TitleId, edited));
+            oras.RomFs, oras.OutputDirectory, SyntheticWorkspace.TitleId, edited));
 
         Assert.Equal(["code.bin"], result.ChangedFiles);
-        ExportAssertions.AssertExeFsContentDiffersFromSource(result, _workspace);
+        ExportAssertions.AssertExeFsContentDiffersFromSource(result, oras);
+    }
+
+    [Fact]
+    public void TutorGen6RejectsXyWorkspace()
+    {
+        var ex = Assert.Throws<WorkspaceException>(() =>
+            TutorGen6Editor.GetTable(new TutorGen6TableRequest(_workspace.RomFs)));
+        Assert.Contains("OR/AS", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TutorGen6RejectsCorruptedMoveIdsInCodeBin()
+    {
+        using var oras = new SyntheticOrasWorkspace(moveCount: 12);
+        oras.WriteTutorCodeBin(corruptMoveIds: true);
+
+        var ex = Assert.Throws<WorkspaceException>(() =>
+            TutorGen6Editor.GetTable(new TutorGen6TableRequest(oras.RomFs)));
+        Assert.Contains("inválidos", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

@@ -853,7 +853,7 @@ public static class ProjectTools
         if (codeText.Length > 0 && codeText[0] == '\uFEFF')
             codeText = codeText[1..];
         if (!codeText.Contains("rom2:", StringComparison.Ordinal))
-            throw new WorkspaceException("El .code.bin no es parcheable: no contiene la referencia rom2:.");
+            throw new WorkspaceException("El .code.bin no es parcheable: no contiene la referencia rom2:. Requiere el .code.bin de una actualización oficial (update CIA v1.x) y no de un dump base v1.0.");
 
         var replacements = new List<RedirectFile>(paths.Count);
         var redirected = 0;

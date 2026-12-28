@@ -31,59 +31,70 @@ public static class WorkspaceInspector
         };
     }
 
-    private static ModuleAvailability[] GetModuleAvailability(GameWorkspace workspace, bool codeReady) =>
-    [
-        new("smdh", "Icono SMDH", "ExeFS", HasSmdh(workspace),
-            "ExeFS; importá icon.bin si falta"),
-        new("personal", "Personal Stats", "RomFS", HasGarc(workspace, "personal"), "GARC personal"),
-        new("evolutions", "Evolutions", "RomFS", HasGarc(workspace, "evolution"), "GARC evolution"),
-        new("levelup", "Level Up Moves", "RomFS", HasGarc(workspace, "levelup"), "GARC levelup"),
-        new("eggmove", "Egg Moves", "RomFS", HasGarc(workspace, "eggmove"), "GARC eggmove"),
-        new("wild", "Wild Encounters", "RomFS", workspace.Version is GameVersion.XY or GameVersion.ORAS
-            ? HasGarc(workspace, "encdata")
-            : HasAllGarcs(workspace, "encdata", "zonedata", "worlddata"),
-            workspace.Version is GameVersion.XY or GameVersion.ORAS
-                ? "GARC encdata"
-                : "GARC encdata + zonedata + worlddata"),
-        new("trainers", "Trainers", "RomFS", HasAllGarcs(workspace, "trclass", "trdata", "trpoke", "gametext"), "GARC trclass + trdata + trpoke + gametext"),
-        new("moves", "Move Stats", "RomFS", HasGarc(workspace, "move"), "GARC move"),
-        new("items", "Item Stats", "RomFS", HasGarc(workspace, "item"), "GARC item"),
-        new("pickup", "Pickup Gen. VII", "RomFS", (workspace.Version is GameVersion.SM or GameVersion.USUM) && HasGarc(workspace, "pickup"), "GARC pickup Gen. VII"),
-        new("pickup6", "Pickup Gen. VI", "ExeFS", (workspace.Version is GameVersion.XY or GameVersion.ORAS) && codeReady, "ExeFS con code.bin válido y alineado"),
-        new("maison", "Battle Maison / Tree / Royal", "RomFS", HasAllGarcs(workspace, "maisonpkN", "maisontrN", "maisonpkS", "maisontrS"), "GARC maison normal/super"),
-        new("static", "Static Encounters", workspace.Version is GameVersion.XY or GameVersion.ORAS ? "CRO" : "RomFS",
-            workspace.Version is GameVersion.XY or GameVersion.ORAS
-                ? HasFile(workspace.RomFsPath, "DllField.cro")
-                : workspace.Version is GameVersion.SM or GameVersion.USUM
-                    && HasGarc(workspace.RomFsPath, workspace.Version is GameVersion.SM ? 155 : 159),
-            workspace.Version is GameVersion.XY or GameVersion.ORAS
-                ? "DllField.cro"
-                : "GARC encounterstatic"),
-        new("text", "Game / Story Text", "RomFS", HasAllGarcs(workspace, "gametext", "storytext"), "GARC gametext + storytext"),
-        new("mega", "Mega Evolutions", "RomFS", HasGarc(workspace, "megaevo"), "GARC megaevo"),
-        new("owse", "OWSE / Scripts", "RomFS", workspace.Version is GameVersion.XY or GameVersion.ORAS
-            ? HasGarc(workspace, "encdata")
-            : HasAllGarcs(workspace, "encdata", "zonedata", "worlddata"),
-            workspace.Version is GameVersion.XY or GameVersion.ORAS
-                ? "GARC encdata"
-                : "GARC encdata + zonedata + worlddata"),
-        new("tm", "TMs / HMs", "ExeFS", codeReady, "ExeFS con code.bin válido y alineado"),
-        new("shiny-rate", "Shiny Rate", "ExeFS", codeReady, "ExeFS con code.bin válido y alineado"),
-        new("tutors", "Move Tutors Gen. VII", "CRO", workspace.Version is GameVersion.SM or GameVersion.USUM && HasFile(workspace.RomFsPath, "Shop.cro"), "Shop.cro"),
-        new("marts", "Poké Mart Gen. VII", "CRO", workspace.Version is GameVersion.SM or GameVersion.USUM && HasFile(workspace.RomFsPath, "Shop.cro"), "Shop.cro"),
-        new("tutors6", "Move Tutors Gen. VI", "ExeFS", (workspace.Version is GameVersion.XY or GameVersion.ORAS) && codeReady, "ExeFS con code.bin válido y alineado"),
-        new("marts6", "Poké Mart Gen. VI", "ExeFS", (workspace.Version is GameVersion.XY or GameVersion.ORAS) && codeReady, "ExeFS con code.bin válido y alineado"),
-        new("opowers", "O-Powers Gen. VI", "ExeFS", (workspace.Version is GameVersion.XY or GameVersion.ORAS) && codeReady, "ExeFS con code.bin válido y alineado"),
-        new("starter", "Starter Pokémon Gen. VI", "RomFS", workspace.Version is GameVersion.XY or GameVersion.ORAS
-            && HasFile(workspace.RomFsPath, "DllPoke3Select.cro")
-            && HasFile(workspace.RomFsPath, "DllField.cro"), "DllPoke3Select.cro + DllField.cro"),
-        new("gift6", "Gift Pokémon Gen. VI", "RomFS", workspace.Version is GameVersion.XY or GameVersion.ORAS
-            && HasFile(workspace.RomFsPath, "DllField.cro"), "DllField.cro"),
-        new("typechart", "Type Chart", workspace.Version is GameVersion.XY or GameVersion.ORAS ? "CRO" : "ExeFS", workspace.Version is GameVersion.XY or GameVersion.ORAS
-            ? HasFile(workspace.RomFsPath, "DllBattle.cro")
-            : workspace.Version is GameVersion.SM or GameVersion.USUM && codeReady,
-            "Gen. VI: DllBattle.cro; Gen. VII: ExeFS code.bin"),
-    ];
+    private static bool IsGen6(GameVersion version) =>
+        version is GameVersion.XY or GameVersion.ORAS or GameVersion.ORASDEMO;
+
+    private static bool IsGen7(GameVersion version) =>
+        version is GameVersion.SM or GameVersion.USUM;
+
+    private static ModuleAvailability[] GetModuleAvailability(GameWorkspace workspace, bool codeReady)
+    {
+        var isGen6 = IsGen6(workspace.Version);
+        var isGen7 = IsGen7(workspace.Version);
+        return
+        [
+            new("smdh", "Icono SMDH", "ExeFS", HasSmdh(workspace),
+                "ExeFS; importá icon.bin si falta"),
+            new("personal", "Personal Stats", "RomFS", HasGarc(workspace, "personal"), "GARC personal"),
+            new("evolutions", "Evolutions", "RomFS", HasGarc(workspace, "evolution"), "GARC evolution"),
+            new("levelup", "Level Up Moves", "RomFS", HasGarc(workspace, "levelup"), "GARC levelup"),
+            new("eggmove", "Egg Moves", "RomFS", HasGarc(workspace, "eggmove"), "GARC eggmove"),
+            new("wild", "Wild Encounters", "RomFS", isGen6
+                ? HasGarc(workspace, "encdata")
+                : HasAllGarcs(workspace, "encdata", "zonedata", "worlddata"),
+                isGen6
+                    ? "GARC encdata"
+                    : "GARC encdata + zonedata + worlddata"),
+            new("trainers", "Trainers", "RomFS", HasAllGarcs(workspace, "trclass", "trdata", "trpoke", "gametext"), "GARC trclass + trdata + trpoke + gametext"),
+            new("moves", "Move Stats", "RomFS", HasGarc(workspace, "move"), "GARC move"),
+            new("items", "Item Stats", "RomFS", HasGarc(workspace, "item"), "GARC item"),
+            new("pickup", "Pickup Gen. VII", "RomFS", isGen7 && HasGarc(workspace, "pickup"), "GARC pickup Gen. VII"),
+            new("pickup6", "Pickup Gen. VI", "ExeFS", isGen6 && codeReady, "ExeFS con code.bin válido y alineado"),
+            new("maison", "Battle Maison / Tree / Royal", "RomFS", HasAllGarcs(workspace, "maisonpkN", "maisontrN", "maisonpkS", "maisontrS"), "GARC maison normal/super"),
+            new("static", "Static Encounters", isGen6 ? "CRO" : "RomFS",
+                isGen6
+                    ? HasFile(workspace.RomFsPath, "DllField.cro")
+                    : isGen7
+                        && HasGarc(workspace.RomFsPath, workspace.Version is GameVersion.SM ? 155 : 159),
+                isGen6
+                    ? "DllField.cro"
+                    : "GARC encounterstatic"),
+            new("text", "Game / Story Text", "RomFS", HasAllGarcs(workspace, "gametext", "storytext"), "GARC gametext + storytext"),
+            new("mega", "Mega Evolutions", "RomFS", HasGarc(workspace, "megaevo"), "GARC megaevo"),
+            new("owse", "OWSE / Scripts", "RomFS", isGen6
+                ? HasGarc(workspace, "encdata")
+                : HasAllGarcs(workspace, "encdata", "zonedata", "worlddata"),
+                isGen6
+                    ? "GARC encdata"
+                    : "GARC encdata + zonedata + worlddata"),
+            new("tm", "TMs / HMs", "ExeFS", codeReady, "ExeFS con code.bin válido y alineado"),
+            new("shiny-rate", "Shiny Rate", "ExeFS", codeReady, "ExeFS con code.bin válido y alineado"),
+            new("tutors", "Move Tutors Gen. VII", "CRO", isGen7 && HasFile(workspace.RomFsPath, "Shop.cro"), "Shop.cro"),
+            new("marts", "Poké Mart Gen. VII", "CRO", isGen7 && HasFile(workspace.RomFsPath, "Shop.cro"), "Shop.cro"),
+            new("tutors6", "Move Tutors OR/AS", "ExeFS", workspace.Version == GameVersion.ORAS && codeReady, "OR/AS ExeFS con code.bin válido y alineado"),
+            new("marts6", "Poké Mart Gen. VI", "ExeFS", isGen6 && codeReady, "ExeFS con code.bin válido y alineado"),
+            new("opowers", "O-Powers Gen. VI", "ExeFS", isGen6 && codeReady, "ExeFS con code.bin válido y alineado"),
+            new("starter", "Starter Pokémon Gen. VI", "RomFS", isGen6
+                && HasFile(workspace.RomFsPath, "DllPoke3Select.cro")
+                && HasFile(workspace.RomFsPath, "DllField.cro"), "DllPoke3Select.cro + DllField.cro"),
+            new("gift6", "Gift Pokémon Gen. VI", "RomFS", isGen6
+                && HasFile(workspace.RomFsPath, "DllField.cro"), "DllField.cro"),
+            new("typechart", "Type Chart", isGen6 ? "CRO" : "ExeFS", isGen6
+                ? HasFile(workspace.RomFsPath, "DllBattle.cro")
+                : isGen7 && codeReady,
+                "Gen. VI: DllBattle.cro; Gen. VII: ExeFS code.bin"),
+        ];
+    }
 
     private static CodeBinStatus InspectCodeBin(GameWorkspace workspace)
     {
@@ -176,7 +187,7 @@ public static class WorkspaceInspector
     private static GARCReference[] GetGarcReferences(GameVersion version) => version switch
     {
         GameVersion.XY => GARCReference.GARCReference_XY,
-        GameVersion.ORAS => GARCReference.GARCReference_AO,
+        GameVersion.ORAS or GameVersion.ORASDEMO => GARCReference.GARCReference_AO,
         GameVersion.SM => [.. GARCReference.GARCReference_SN, .. GARCReference.GARCReference_MN],
         GameVersion.USUM => [.. GARCReference.GARCReference_US, .. GARCReference.GARCReference_UM],
         _ => [],

@@ -28,8 +28,9 @@ public static class TutorGen6Editor
     {
         var (workspace, config) = EditorSession.OpenReadOnly(request.WorkspacePath, request.Language);
         EnsureSupported(config);
-        return new TutorGen6TableResponse(config.Version.ToString(), Read(ReadCode(workspace)), Catalogs.Moves(config),
-            "Gen. VI modifica las cuatro listas de tutores en code.bin. Si está BLZ comprimido, se normaliza en memoria; la salida es un parche ExeFS para Luma.");
+        var moveCount = Catalogs.MoveCount(config);
+        return new TutorGen6TableResponse(config.Version.ToString(), Read(ReadCode(workspace), moveCount), Catalogs.Moves(config),
+            "OR/AS modifica las cuatro listas de tutores de Battle Resort en code.bin. Si está BLZ comprimido, se normaliza en memoria; la salida es un parche ExeFS para Luma.");
     }
 
     public static ExportResult Export(TutorGen6ExportRequest request) =>
@@ -37,12 +38,14 @@ public static class TutorGen6Editor
             "tutors6", (_, config, code) =>
             {
                 EnsureSupported(config);
-                var groups = Validate(request.Groups, Catalogs.MoveCount(config));
+                var moveCount = Catalogs.MoveCount(config);
+                Read(code, moveCount);
+                var groups = Validate(request.Groups, moveCount);
                 Write(code, groups);
                 return code;
             });
 
-    internal static TutorGen6Group[] Read(byte[] code)
+    internal static TutorGen6Group[] Read(byte[] code, int? moveCount = null)
     {
         var offset = FindDataOffset(code);
         var groups = new TutorGen6Group[Lengths.Length];
@@ -50,7 +53,12 @@ public static class TutorGen6Editor
         {
             var moves = new int[Lengths[groupIndex]];
             for (var index = 0; index < moves.Length; index++)
-                moves[index] = BitConverter.ToUInt16(code, offset + (index * sizeof(ushort)));
+            {
+                var move = BitConverter.ToUInt16(code, offset + (index * sizeof(ushort)));
+                if (moveCount is int limit && move >= limit)
+                    throw new WorkspaceException("La tabla de tutores encontrada en code.bin contiene movimientos inválidos.");
+                moves[index] = move;
+            }
             groups[groupIndex] = new TutorGen6Group(Names[groupIndex], moves);
             offset += (moves.Length + 1) * sizeof(ushort);
         }
@@ -106,7 +114,7 @@ public static class TutorGen6Editor
 
     private static void EnsureSupported(GameConfig config)
     {
-        if (config.Generation != 6 || (!config.XY && !config.ORAS))
-            throw new WorkspaceException("El editor de tutores está disponible solo para X/Y y OR/AS.");
+        if (config.Version != GameVersion.ORAS)
+            throw new WorkspaceException("El editor de tutores de Battle Resort está disponible solo para Pokémon OR/AS.");
     }
 }

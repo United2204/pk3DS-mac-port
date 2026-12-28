@@ -598,16 +598,43 @@ public sealed class SyntheticOrasWorkspace : SyntheticWorkspace
     private const int OrasWildZoneDataFile = 536;
     private const int OrasWildPackedFile = 537;
 
-    public SyntheticOrasWorkspace()
-        : base(ArchiveFileCount, speciesCount: 18, moveCount: 1, itemCount: 1)
+    public SyntheticOrasWorkspace(int moveCount = 1)
+        : base(ArchiveFileCount, speciesCount: 18, moveCount: moveCount, itemCount: 1)
     {
         // EditorSession initializes the shared Gen. VI tables before opening OWSE.
         WriteGarc(195, BuildPersonalFiles(PersonalInfoORAS.SIZE));
         WriteGarc(191, [Learnset((1, 1))]);
         WriteGarc(192, [new byte[EvolutionSet6.SIZE]]);
-        WriteGarc(189, [Mini.PackMini([new byte[0x22]], "WD")]);
-        var gameText = BuildTextFiles(142, (90, "Zona", 4), (98, "Especie", 18));
+        WriteGarc(189, [Mini.PackMini(Repeat(moveCount, _ => new byte[0x22]), "WD")]);
+        var gameText = BuildTextFiles(142, (14, "Move", moveCount), (90, "Zona", 4), (98, "Especie", 18));
         WriteGarc(72, gameText);
+        WriteGarc(73, gameText);
+    }
+
+    public void WriteTutorCodeBin(bool corruptMoveIds = false)
+    {
+        byte[] tutorSignature =
+        [
+            0x00, 0x46, 0x6F, 0x72, 0x6D, 0x61, 0x74, 0x54, 0x79, 0x70, 0x65, 0x00, 0x00, 0x45, 0x64, 0x67,
+            0x65, 0x49, 0x44, 0x00, 0xFF,
+        ];
+        const int tutorSignatureOffset = 0x00460000;
+        Directory.CreateDirectory(ExeFs);
+        var code = new byte[0x00462000];
+        tutorSignature.CopyTo(code, tutorSignatureOffset);
+        var tutorOffset = tutorSignatureOffset + tutorSignature.Length;
+        foreach (var count in new[] { 0xF, 0x11, 0x10, 0xF })
+        {
+            for (var index = 0; index < count; index++)
+            {
+                var moveId = corruptMoveIds ? (ushort)0xBEEF : (ushort)((index + 1) % MoveCount);
+                BitConverter.GetBytes(moveId).CopyTo(code, tutorOffset);
+                tutorOffset += sizeof(ushort);
+            }
+            BitConverter.GetBytes(ushort.MaxValue).CopyTo(code, tutorOffset);
+            tutorOffset += sizeof(ushort);
+        }
+        File.WriteAllBytes(Path.Combine(ExeFs, "code.bin"), code);
     }
 
     public void WriteWildFixture()

@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../pk3DS.Editors/pk3DS.Editors.csproj" />
+    <ProjectReference Include="../pk3DS.Mac.Web/pk3DS.Mac.Web.csproj" />
   </ItemGroup>
 
 </Project>
