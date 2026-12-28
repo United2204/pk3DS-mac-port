@@ -496,6 +496,7 @@ public static class OverworldEditor
             });
         }
 
+        var sourceGarc = GetPortableGarcPath(config, "encdata");
         var manifest = new
         {
             format = "pk3DS OWSE Gen VII raw ED",
@@ -503,7 +504,7 @@ public static class OverworldEditor
             worldIndex = request.WorldIndex,
             source = new
             {
-                garc = config.GetGARCFileName("encdata"),
+                garc = sourceGarc,
                 fileIndex,
                 note = "Contenido descomprimido leído desde encdata; no es un parche LayeredFS.",
             },
@@ -521,7 +522,7 @@ public static class OverworldEditor
                 }));
 
         return new OverworldGen7EntityRawExportResponse(
-            config.Version.ToString(), request.WorldIndex, fileIndex, config.GetGARCFileName("encdata"),
+            config.Version.ToString(), request.WorldIndex, fileIndex, sourceGarc,
             output, Path.Combine(output, manifestName), files.ToArray(), files.Sum(file => (long)file.Bytes), diagnostics);
     }
 
@@ -544,7 +545,7 @@ public static class OverworldEditor
                 resource.HeaderHex, resource.PrintableStrings))
             .ToArray();
         return new OverworldGen7MapResourceResponse(
-            config.Version.ToString(), request.WorldIndex, config.GetGARCFileName("encdata"), resources,
+            config.Version.ToString(), request.WorldIndex, GetPortableGarcPath(config, "encdata"), resources,
             "Los offsets candidatos se basan en una muestra retail de Ultra Sun. Sólo se abren subarchivos Mini con offsets validados; firmas y cadenas legibles son pistas, no una interpretación de los recursos.",
             diagnostics);
     }
@@ -571,13 +572,14 @@ public static class OverworldEditor
         }
 
         const string manifestName = "manifest.json";
+        var sourceGarc = GetPortableGarcPath(config, "encdata");
         var note = "Entradas de encdata y subarchivos Mini validados; el contenido se conserva crudo, no se interpreta y no constituye un parche LayeredFS.";
         var manifest = new
         {
             format = "pk3DS OWSE Gen VII raw map resources",
             gameVersion = config.Version.ToString(),
             worldIndex = request.WorldIndex,
-            source = new { garc = config.GetGARCFileName("encdata"), firstFileIndex = worldStart },
+            source = new { garc = sourceGarc, firstFileIndex = worldStart },
             files,
             diagnostics,
             note,
@@ -591,7 +593,7 @@ public static class OverworldEditor
                 }));
 
         return new OverworldGen7MapResourceExportResponse(
-            config.Version.ToString(), request.WorldIndex, config.GetGARCFileName("encdata"), output,
+            config.Version.ToString(), request.WorldIndex, sourceGarc, output,
             Path.Combine(output, manifestName), files.ToArray(), files.Sum(file => (long)file.Bytes), note,
             diagnostics);
     }
@@ -719,9 +721,9 @@ public static class OverworldEditor
                 includeEntityOverlay = request.IncludeEntityOverlay,
                 source = new
                 {
-                    encdata = config.GetGARCFileName("encdata"),
-                    mapGr = config.GetGARCFileName("mapGR"),
-                    mapMatrix = config.GetGARCFileName("mapMatrix"),
+                    encdata = GetPortableGarcPath(config, "encdata"),
+                    mapGr = GetPortableGarcPath(config, "mapGR"),
+                    mapMatrix = GetPortableGarcPath(config, "mapMatrix"),
                     note = "Exportación de solo lectura; no modifica el workspace original.",
                 },
                 exported = maps,
@@ -828,7 +830,7 @@ public static class OverworldEditor
                 totalZones = archive.AreaCount,
                 source = new
                 {
-                    encdata = config.GetGARCFileName("encdata"),
+                    encdata = GetPortableGarcPath(config, "encdata"),
                     note = "Exportación de solo lectura; los campos no interpretados se conservan como bytes hexadecimales.",
                 },
                 exported = files,
@@ -933,7 +935,7 @@ public static class OverworldEditor
                 totalZones = archive.AreaCount,
                 source = new
                 {
-                    encdata = config.GetGARCFileName("encdata"),
+                    encdata = GetPortableGarcPath(config, "encdata"),
                     note = "Informes de solo lectura; no modifican el workspace original.",
                 },
                 exported = files,
@@ -1082,7 +1084,7 @@ public static class OverworldEditor
                 diagnostics = sourceDiagnostics,
                 source = new
                 {
-                    encdata = config.GetGARCFileName("encdata"),
+                    encdata = GetPortableGarcPath(config, "encdata"),
                     note = "Informes de solo lectura; no modifican el workspace original.",
                 },
                 exported = files,
@@ -2405,6 +2407,9 @@ public static class OverworldEditor
             .Select(index => preview.Substring(index * 2, 2)))
             + (data.Length > length ? " …" : string.Empty);
     }
+
+    private static string GetPortableGarcPath(GameConfig config, string garcName) =>
+        config.GetGARCFileName(garcName).Replace('\\', '/');
 
     private static string ResolveRawEntityOutputDirectory(GameWorkspace workspace, string? requested, int worldIndex)
     {

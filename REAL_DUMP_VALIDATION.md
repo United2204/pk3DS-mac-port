@@ -122,6 +122,42 @@ Se consultaron los módulos de lectura de los tres workspaces reales y todos res
 
 También se comprobó específicamente el caso que motivó esta validación: los `.code.bin` reales estaban comprimidos y no tenían tamaño múltiplo de `0x200`; Poké Mart y TMs/HMs exportaron correctamente su copia normalizada sin exigir una conversión manual.
 
+### Comparación byte a byte Windows vs macOS (27 de diciembre de 2026)
+
+Se ejecutó una comparación directa entre Windows 11 (`ctr-win2`, `.NET 10.0.405`, `pk3DS.slnx` + `pk3DS.WinForms` y `pk3DS.Core` en `net10.0-windows` compilados con 0 errores) y macOS (`net10.0` / `pk3DS.Editors`) sobre el dump real `X-extracted` usando la misma semilla (`Seed = 123456`). Durante la validación cruzada se corrigió además la normalización de separadores de ruta (`\` → `/`) en `OverworldEditor.cs` y se excluyeron los archivos sidecar AppleDouble (`._*.cro`) en `RebuildCrrIfPresent` / `ProjectTools.RebuildCrr`.
+
+Resultado global: **17 / 17 artefactos 100% idénticos byte a byte** entre Windows y macOS.
+
+#### Comparación A — Randomizador combinado (`Seed = 123456`, `X-extracted`, 8/8 GARCs idénticos)
+
+| Archivo | Módulo | Tamaño (bytes) | SHA-256 (Windows = macOS) |
+| --- | --- | ---: | --- |
+| `romfs/a/0/1/2` | Wild | 865.160 | `664a570f955d58c2a1183047c43014b2a4a47dd387eb0f19d4a1030535877683` |
+| `romfs/a/0/3/8` | Trainers (`trdata`) | 31.460 | `a5c622ee73393fae390bb5f58f1f6459a3df8cdc238b857bc5a21e06cb648b81` |
+| `romfs/a/0/4/0` | Trainers (`trpoke`) | 56.772 | `00c15e9837a689ebc93cc5353c8430fd66d0d45947739b074687b37e8f53ccb3` |
+| `romfs/a/2/1/2` | Moves | 34.672 | `68378812fac7a3688e22c4ca75af7d2ec272d16999df83f69856cb90bfb19267` |
+| `romfs/a/2/1/3` | Egg Moves | 43.384 | `0693d0a9a6e73315e1d5ea9feb5f3d61099e47f46700c4d9ac818d8fa6a3b4a9` |
+| `romfs/a/2/1/4` | Level-Up | 99.140 | `ae88ed8c4808ecab4328b7337f2891866b150156ce29a3bede845a9df0b19a13` |
+| `romfs/a/2/1/5` | Evolutions | 54.396 | `7baa144b5f215fabde1e98b8b943b9afb68e4373467993724361a47ff0a667ca` |
+| `romfs/a/2/1/8` | Personal | 118.336 | `afaa18c9bfbf7ecf8957a1f4fab85d55e78d0c2f4089845b86f14bbf31d1da43` |
+
+#### Comparación B — Editores ExeFS y CRO (`X-extracted`, 6/6 archivos idénticos)
+
+| Editor | Archivo | Tamaño (bytes) | SHA-256 (Windows = macOS) |
+| --- | --- | ---: | --- |
+| `TypeChart` | `romfs/DllBattle.cro` | 1.040.384 | `faba01020419b5fe735e29b065ef2005e63314bd97bb2991169cba1606546908` |
+| `TypeChart` | `romfs/.crr/static.crr` | 8.192 | `62b67ac18a8968c94d56d4092b3c00a538c6ad9e6524a04d90929068a685925e` |
+| `TmHm` | `exefs/.code.bin` | 5.156.864 | `0f65bbe00def20a368b4033874491076b40b08d840ea2ae11b2813e7622d8b36` |
+| `Starters` | `romfs/DllPoke3Select.cro` | 40.960 | `d51abfed613a5cdaffc723a32a5292c757073572bf0f0005dcf0f4701366fedb` |
+| `Starters` | `romfs/DllField.cro` | 1.302.528 | `ec06ef5d888030070954cd7298ec891e73c720c03ab10c45747e704f9e579b38` |
+| `Starters` | `romfs/.crr/static.crr` | 8.192 | `b5bf888742882905da0797ce6d8731e583093a962ae32c79bab69095d6ffdb88` |
+
+#### Comparación C — Motor `pk3DS.Core` (`net10.0-windows`, usado por `pk3DS.WinForms`) vs macOS (`net10.0` / `pk3DS.Editors`, 3/3 artefactos idénticos)
+
+- `a/2/1/8` (`PersonalRandomizer`): 100% idéntico byte a byte.
+- `a/2/1/4` (`LearnsetRandomizer`): 100% idéntico byte a byte.
+- `moverandomizer_721x4.bin` (`MoveRandomizer` 721×4): 100% idéntico byte a byte (`02e9cd45159c0cc76f7935741e0385420c4d715fd3085ad0e5322336450d56c5`).
+
 ## Lo que todavía no está validado
 
 Esta prueba confirma lectura y exportación round-trip, pero no el arranque en una consola. Falta validar:

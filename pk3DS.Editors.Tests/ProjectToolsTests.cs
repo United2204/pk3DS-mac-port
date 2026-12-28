@@ -95,6 +95,45 @@ public sealed class ProjectToolsTests : IDisposable
     }
 
     [Fact]
+    public void TypeChartExportAndRebuildCrrIgnoreAppleDoubleCroSidecars()
+    {
+        var realCroCount = Directory.EnumerateFiles(_workspace.RomFs, "*.cro", SearchOption.TopDirectoryOnly).Count();
+        var sidecarPath = Path.Combine(_workspace.RomFs, "._DllBattle.cro");
+        File.WriteAllBytes(sidecarPath, new byte[163]);
+
+        var crr = new byte[0x500];
+        BitConverter.GetBytes(0x400).CopyTo(crr, 0x350);
+        BitConverter.GetBytes(realCroCount).CopyTo(crr, 0x354);
+        var crrPath = Path.Combine(_workspace.RomFs, ".crr", "static.crr");
+        Directory.CreateDirectory(Path.GetDirectoryName(crrPath)!);
+        File.WriteAllBytes(crrPath, crr);
+
+        var table = TypeChartEditor.GetTable(new TypeChartTableRequest(_workspace.RomFs));
+        var edited = table.Chart.ToArray();
+        edited[0] = 8;
+        var export = TypeChartEditor.Export(new TypeChartExportRequest(
+            _workspace.RomFs,
+            Path.Combine(_workspace.OutputDirectory, "typechart"),
+            SyntheticWorkspace.TitleId,
+            edited));
+
+        Assert.Contains("DllBattle.cro", export.ChangedFiles);
+        Assert.Contains(".crr/static.crr", export.ChangedFiles);
+        Assert.DoesNotContain("._DllBattle.cro", export.ChangedFiles);
+
+        var rebuild = ProjectTools.RebuildCrr(new RebuildCrrRequest(
+            _workspace.Root,
+            Path.Combine(_workspace.OutputDirectory, "crr-appledouble"),
+            SyntheticWorkspace.TitleId));
+
+        Assert.Equal("XY", rebuild.GameVersion);
+        Assert.Equal(realCroCount, rebuild.CroCount);
+        Assert.True(rebuild.CrrChanged);
+        Assert.Contains(".crr/static.crr", rebuild.ChangedFiles);
+        Assert.DoesNotContain("._DllBattle.cro", rebuild.ChangedFiles);
+    }
+
+    [Fact]
     public void InspectsPortableSmdhMetadataAndIconPreviews()
     {
         var response = ProjectTools.InspectSmdh(new SmdhInspectRequest(_workspace.Root));

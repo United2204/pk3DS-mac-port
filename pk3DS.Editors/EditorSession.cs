@@ -193,9 +193,7 @@ public static class EditorSession
         if (!File.Exists(sourceCrr))
             throw new WorkspaceException("No encuentro RomFS/.crr/static.crr en el workspace.");
 
-        var sourceCros = Directory.EnumerateFiles(workspace.RomFsPath, "*.cro", SearchOption.TopDirectoryOnly)
-            .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        var sourceCros = EnumerateCroFiles(workspace.RomFsPath);
         if (sourceCros.Length == 0)
             throw new WorkspaceException("No encuentro archivos CRO en la raíz del RomFS.");
 
@@ -357,7 +355,7 @@ public static class EditorSession
         if (!File.Exists(sourceCrr))
             return;
 
-        var croPaths = Directory.EnumerateFiles(sourceRoot, "*.cro", SearchOption.TopDirectoryOnly).ToArray();
+        var croPaths = EnumerateCroFiles(sourceRoot);
         if (croPaths.Length == 0)
             return;
 
@@ -389,6 +387,16 @@ public static class EditorSession
         if (!changed.Contains(crrRelative, StringComparer.OrdinalIgnoreCase))
             changed.Add(crrRelative);
     }
+
+    /// <summary>
+    /// Enumerates real top-level CRO binaries in <paramref name="romFsPath"/>, ignoring macOS
+    /// AppleDouble sidecar files (<c>._*.cro</c>) that appear on exFAT/SD transfers.
+    /// </summary>
+    internal static string[] EnumerateCroFiles(string romFsPath) =>
+        Directory.EnumerateFiles(romFsPath, "*.cro", SearchOption.TopDirectoryOnly)
+            .Where(path => !Path.GetFileName(path).StartsWith("._", StringComparison.Ordinal))
+            .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
     /// <summary>
     /// Resolves <paramref name="relativePath"/> under <paramref name="root"/>, refusing any path

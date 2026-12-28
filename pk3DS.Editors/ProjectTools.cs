@@ -277,9 +277,7 @@ public static class ProjectTools
         if (!File.Exists(crrPath))
             throw new WorkspaceException("No encuentro RomFS/.crr/static.crr en el workspace.");
 
-        var croPaths = Directory.EnumerateFiles(workspace.RomFsPath, "*.cro", SearchOption.TopDirectoryOnly)
-            .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        var croPaths = EditorSession.EnumerateCroFiles(workspace.RomFsPath);
         if (croPaths.Length == 0)
             throw new WorkspaceException("No encuentro archivos CRO en la raíz del RomFS.");
 

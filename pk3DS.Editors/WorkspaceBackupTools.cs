@@ -435,6 +435,8 @@ public static class WorkspaceBackupTools
             foreach (var file in Directory.EnumerateFiles(workspace.RomFsPath, "*", SearchOption.TopDirectoryOnly))
             {
                 var name = Path.GetFileName(file);
+                if (name.StartsWith("._", StringComparison.Ordinal))
+                    continue;
                 if (name.Contains("Dll", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(Path.GetExtension(name), ".crs", StringComparison.OrdinalIgnoreCase))
                     Add("CRO", file);
@@ -445,7 +447,11 @@ public static class WorkspaceBackupTools
         if (Directory.Exists(crrRoot))
         {
             foreach (var file in Directory.EnumerateFiles(crrRoot, "*", SearchOption.TopDirectoryOnly))
+            {
+                if (Path.GetFileName(file).StartsWith("._", StringComparison.Ordinal))
+                    continue;
                 Add("CRR", file);
+            }
         }
 
         return candidates

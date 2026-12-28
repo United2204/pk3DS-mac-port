@@ -6,7 +6,7 @@ La matriz de perfiles confirmados de OWSE Gen. VII está en [OWSE_ED_STRUCTURE.m
 
 ## Estado actual de la web
 
-El port cubre los editores de datos y las herramientas de proyecto incluidas en pk3DS.WinForms. Los pendientes actuales son comparar salidas byte a byte contra Windows y verificar en consola real; la investigación Gen. VII adicional queda fuera de la paridad con Windows.
+El port cubre los editores de datos y las herramientas de proyecto incluidas en pk3DS.WinForms. La comparación byte a byte contra Windows (`ctr-win2`, `net10.0-windows`) ya se completó con 17/17 coincidencias exactas; queda únicamente la verificación en consola física 3DS (la investigación Gen. VII adicional queda fuera de la paridad con Windows).
 
 > Mantené este documento sincronizado con el código **en el mismo commit** que agrega o completa un módulo. Ya se desincronizó una vez: cuatro editores figuraban como pendientes estando implementados.
 
@@ -83,7 +83,7 @@ Desglose jerárquico del port completo. El detalle de cada módulo (formatos, ex
   - 5.17. Restauración de archivos originales — Hecho: copia inicial inmutable por workspace para GARCs configurados en el idioma seleccionado, ExeFS, CRO/CRS y CRR; restauración selectiva con recreación de archivos faltantes y copia de seguridad del estado actual antes de escribir; disponible desde la navegación React como tarea de proyecto
 
 - **6. Verificación y QA** — Parcial
-  - 6.1. Pruebas de regresión: comparar archivos generados en macOS contra Windows con el mismo dump y semilla — Parcial: lectura y exportación round-trip verificadas contra dumps reales de X, ORAS y Ultra Sun; Azahar 2126.0 montó el `code.bin` del ZIP LayeredFS, registró la sustitución ExeFS y arrancó hasta la selección inicial de idioma. Falta comparar byte a byte con Windows y arrancar el parche en consola real; ver `REAL_DUMP_VALIDATION.md`
+  - 6.1. Pruebas de regresión: comparar archivos generados en macOS contra Windows con el mismo dump y semilla — Parcial (comparación byte a byte Windows vs macOS completada; falta consola física): lectura y exportación round-trip verificadas contra dumps reales de X, ORAS y Ultra Sun; comparación byte a byte en Windows 11 (`ctr-win2`, `.NET 10.0.405`, `pk3DS.slnx` + `pk3DS.WinForms` en `net10.0-windows` compilados con 0 errores) vs macOS sobre `X-extracted` (`Seed = 123456`) completada con **17/17 artefactos 100% idénticos byte a byte** (8/8 GARCs del randomizador combinado, 6/6 archivos de editores ExeFS/CRO y 3/3 artefactos del motor `pk3DS.Core`); Azahar 2126.0 montó el `code.bin` del ZIP LayeredFS, registró la sustitución ExeFS y arrancó hasta la selección inicial de idioma. Queda únicamente la verificación en consola física 3DS; ver `REAL_DUMP_VALIDATION.md`
   - 6.2. Suite de tests (`pk3DS.Editors.Tests`, 349 tests) — Hecho: empaquetado de bytes, offsets, guardas de validación, resolución de rutas e integración HTTP real (`WebApiIntegrationTests`) contra `pk3DS.Mac.Web` (`/api/health`, `WorkspaceExceptionMiddleware`, `Endpoints` con `SyntheticXyWorkspace`/`SyntheticSunMoonWorkspace` y `ExtractionJobService`)
   - 6.3. CI en GitHub Actions (`.github/workflows/ci.yml`, macOS y Linux: build de frontend React + build/test .NET) — Hecho
   - 6.4. Fixtures de GARC para probar lectura/escritura sin un dump completo — Hecho: `SyntheticXyWorkspace` arma un workspace X/Y con GARCs reales, y los editores se prueban de punta a punta hasta inspeccionar el ZIP LayeredFS
