@@ -245,7 +245,6 @@ public static class EditorSession
         var workspace = GameWorkspace.Open(workspacePath);
         var titleId = ResolveTitleId(workspace, requestedTitleId);
         var languageId = NormalizeLanguage(language);
-        var codePath = FindCodeBin(workspace);
         var sourceCode = ReadCode(workspace);
         var config = OpenReadOnly(workspace, languageId);
         var scratch = Path.Combine(Path.GetTempPath(), $"pk3ds-{label}-{Guid.NewGuid():N}");
@@ -255,10 +254,10 @@ public static class EditorSession
             var edited = apply(workspace, config, sourceCode);
             if (edited is null || edited.Length == 0)
                 throw new WorkspaceException("El editor no produjo un code.bin válido.");
-            var codeName = Path.GetFileName(codePath);
-            File.WriteAllBytes(Path.Combine(scratch, codeName), edited);
+            const string outputCodeName = "code.bin";
+            File.WriteAllBytes(Path.Combine(scratch, outputCodeName), edited);
             return CreateLayeredFsArchive(outputDirectory, workspace.ExeFsPath!, scratch, titleId,
-                "exefs", [codeName], label);
+                "", [outputCodeName], label);
         }
         finally
         {
@@ -313,11 +312,14 @@ public static class EditorSession
         var outputBase = ResolveOutputBase(outputDirectory, sourceRomFs);
         var label = $"pk3ds-mac-{labelPrefix}-{DateTime.Now:yyyyMMdd-HHmmss}";
         var outputRoot = Path.Combine(outputBase, label);
-        var layeredRomFs = Path.Combine(outputRoot, "luma", "titles", titleId.ToUpperInvariant(), layer);
-        Directory.CreateDirectory(layeredRomFs);
+        var titleRoot = Path.Combine(outputRoot, "luma", "titles", titleId.ToUpperInvariant());
+        var layeredRoot = string.IsNullOrEmpty(layer)
+            ? titleRoot
+            : Path.Combine(titleRoot, layer);
+        Directory.CreateDirectory(layeredRoot);
         var changed = changedFiles.Distinct(StringComparer.Ordinal).ToArray();
         foreach (var relativePath in changed)
-            CopyRelativeFile(scratchRomFs, layeredRomFs, relativePath);
+            CopyRelativeFile(scratchRomFs, layeredRoot, relativePath);
 
         var zipPath = Path.Combine(outputBase, $"{label}-LayeredFS.zip");
         ZipFile.CreateFromDirectory(outputRoot, zipPath, CompressionLevel.Fastest, includeBaseDirectory: false);

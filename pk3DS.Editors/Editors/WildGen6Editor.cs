@@ -309,9 +309,9 @@ public static class WildGen6Editor
 }
 
 /// <summary>
-/// Maps encounter-area indices onto the Gen. VI encdata GARC. OR/AS stores its 536 compressed
-/// area files first, followed by the zone-name table at 536 and the packed encounter mirror at
-/// 537. X/Y instead has a zone-name table at 0 and uncompressed areas starting at 1.
+/// Maps encounter-area indices onto the Gen. VI encdata GARC. Both X/Y and OR/AS store their
+/// LZSS-compressed area files starting at index 0, followed by the uncompressed zone-name table
+/// (at the last entry in X/Y, and at 536 in OR/AS where 537 holds the packed encounter mirror).
 /// </summary>
 internal sealed class WildGen6Archive
 {
@@ -320,59 +320,43 @@ internal sealed class WildGen6Archive
     private const int OrasPackedDataFileIndex = 537;
 
     private readonly bool _oras;
-    private readonly GARCFile? _xy;
-    private readonly LazyGARCFile? _orasArchive;
+    private readonly LazyGARCFile _archive;
 
-    public int FirstMapFile => _oras ? 0 : 1;
-    public int AreaCount => _oras ? OrasAreaFileCount : Math.Max(0, _xy!.FileCount - 1);
-    public int ZoneDataFileIndex => _oras ? OrasZoneDataFileIndex : 0;
+    public int FirstMapFile => 0;
+    public int AreaCount => _oras ? OrasAreaFileCount : Math.Max(0, _archive.FileCount - 1);
+    public int ZoneDataFileIndex => _oras ? OrasZoneDataFileIndex : _archive.FileCount - 1;
     public int PackedDataFileIndex => _oras ? OrasPackedDataFileIndex : -1;
 
     internal int GetAreaFileIndex(int locationIndex) => GetAreaFileIndex(_oras, FileCount, locationIndex);
 
     internal static int GetAreaFileIndex(bool oras, int fileCount, int locationIndex)
     {
-        var firstFile = oras ? 0 : 1;
-        var areaCount = oras ? OrasAreaFileCount : Math.Max(0, fileCount - firstFile);
+        const int firstFile = 0;
+        var areaCount = oras ? OrasAreaFileCount : Math.Max(0, fileCount - 1);
         if (oras && fileCount <= OrasPackedDataFileIndex)
             throw new WorkspaceException("El GARC encdata de OR/AS no contiene sus tablas de encuentros completas.");
+        if (!oras && fileCount < 2)
+            throw new WorkspaceException("El GARC encdata de X/Y no contiene sus tablas de encuentros completas.");
         if (locationIndex < 0 || locationIndex >= areaCount)
             throw new WorkspaceException("La zona Gen. VI indicada no existe en encdata.");
         return firstFile + locationIndex;
     }
 
-    private int FileCount => _oras ? _orasArchive!.FileCount : _xy!.FileCount;
+    private int FileCount => _archive.FileCount;
 
     public WildGen6Archive(GameConfig config)
     {
         _oras = config.ORAS;
-        if (_oras)
-        {
-            _orasArchive = config.GetlzGARCData("encdata");
-            if (_orasArchive.FileCount <= OrasPackedDataFileIndex)
-                throw new WorkspaceException("El GARC encdata de OR/AS no contiene sus tablas de encuentros completas.");
-        }
-        else
-        {
-            _xy = config.GetGARCData("encdata");
-        }
+        _archive = config.GetlzGARCData("encdata");
+        if (_oras && _archive.FileCount <= OrasPackedDataFileIndex)
+            throw new WorkspaceException("El GARC encdata de OR/AS no contiene sus tablas de encuentros completas.");
+        if (!_oras && _archive.FileCount < 2)
+            throw new WorkspaceException("El GARC encdata de X/Y no contiene sus tablas de encuentros completas.");
     }
 
-    public byte[] GetFile(int index) => _oras ? _orasArchive![index] : _xy!.GetFile(index);
+    public byte[] GetFile(int index) => _archive[index];
 
-    public void SetFile(int index, byte[] data)
-    {
-        if (_oras)
-            _orasArchive![index] = data;
-        else
-            _xy!.SetFile(index, data);
-    }
+    public void SetFile(int index, byte[] data) => _archive[index] = data;
 
-    public void Save()
-    {
-        if (_oras)
-            _orasArchive!.Save();
-        else
-            _xy!.Save();
-    }
+    public void Save() => _archive.Save();
 }

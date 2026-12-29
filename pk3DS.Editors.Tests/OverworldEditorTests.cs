@@ -813,7 +813,7 @@ public sealed class OverworldEditorTests : IDisposable
         using var buffer = new MemoryStream();
         stream.CopyTo(buffer);
         var garc = new GARC.MemGARC(buffer.ToArray());
-        var zoneData = Mini.UnpackMini(garc.GetFile(1), "ZO")[0];
+        var zoneData = Mini.UnpackMini(garc.GetFile(0), "ZO")[0];
 
         Assert.Equal((byte)7, zoneData[0]);
         Assert.Equal((byte)9, zoneData[1]);

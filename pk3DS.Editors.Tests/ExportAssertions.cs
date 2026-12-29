@@ -91,7 +91,7 @@ internal static class ExportAssertions
         using var archive = ZipFile.OpenRead(result.ZipPath);
         foreach (var changed in result.ChangedFiles)
         {
-            var entry = archive.GetEntry($"luma/titles/{SyntheticWorkspace.TitleId}/exefs/{changed}")!;
+            var entry = archive.GetEntry($"luma/titles/{SyntheticWorkspace.TitleId}/{changed}")!;
             using var stream = entry.Open();
             using var buffer = new MemoryStream();
             stream.CopyTo(buffer);

@@ -413,8 +413,9 @@ public sealed class SyntheticXyWorkspace : SyntheticWorkspace
     }
 
     /// <summary>
-    /// Minimal X/Y encdata for the read-only OWSE fixture: file 0 is the master zone table and
-    /// each following file is a ZO mini-archive with an overworld and map script.
+    /// Minimal X/Y encdata for the read-only OWSE fixture: files 0..zoneCount-1 are ZO
+    /// mini-archives with an overworld and map script, followed by the master zone table at the
+    /// last index (matching retail a/0/1/2 where 0..359 are zones and 360 is zonedata).
     /// </summary>
     private static byte[][] BuildOverworldFiles()
     {
@@ -422,7 +423,6 @@ public sealed class SyntheticXyWorkspace : SyntheticWorkspace
         const int zoneDataSize = 0x38;
         var master = new byte[zoneCount * zoneDataSize];
         var files = new byte[zoneCount + 1][];
-        files[0] = master;
 
         for (var zone = 0; zone < zoneCount; zone++)
         {
@@ -437,18 +437,29 @@ public sealed class SyntheticXyWorkspace : SyntheticWorkspace
             BitConverter.GetBytes((ushort)zone).CopyTo(zoneData, 0x1C);
             BitConverter.GetBytes((ushort)3).CopyTo(zoneData, 0x1E); // weather
             var encounters = new byte[0x10];
-            files[zone + 1] = Mini.PackMini(
+            files[zone] = Mini.PackMini(
                 [zoneData, BuildGen6EntityFixture(), BuildScriptFixture(), encounters], "ZO");
         }
 
+        files[zoneCount] = master;
         return files;
     }
 
     /// <summary>Replaces the OWSE-only encdata with two real X/Y wild encounter tables.</summary>
-    public void WriteWildFixture()
+    public void WriteWildFixture(bool compressed = false)
     {
-        var master = new byte[0x70];
-        var files = new[] { master, BuildGen6EncounterFile(1), BuildGen6EncounterFile(2) };
+        const int zoneDataSize = 0x38;
+        var master = new byte[2 * zoneDataSize];
+        BitConverter.GetBytes((ushort)1).CopyTo(master, 0 * zoneDataSize + 0x1C);
+        BitConverter.GetBytes((ushort)2).CopyTo(master, 1 * zoneDataSize + 0x1C);
+        var area0 = BuildGen6EncounterFile(1);
+        var area1 = BuildGen6EncounterFile(2);
+        var files = new[]
+        {
+            compressed ? CompressFixture(area0) : area0,
+            compressed ? CompressFixture(area1) : area1,
+            master,
+        };
         WriteGarc(EncDataGarc, files);
     }
 

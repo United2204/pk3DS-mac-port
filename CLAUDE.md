@@ -196,7 +196,7 @@ bug: se registra con stack trace y el usuario recibe un mensaje genérico. Los e
 
 - **El dump de origen nunca se modifica.** Se copia a un RomFS temporal, se muta la copia y se
   empaqueta solo lo que cambió.
-- La salida de los editores es `luma/titles/<TITLE-ID>/romfs` o `exefs` dentro de un ZIP; no se reconstruyen `.cia` ni `.cxi` desde ese flujo. `ProjectTools` sí puede reconstruir un `.3ds` desde un workspace completo.
+- La salida de los editores es `luma/titles/<TITLE-ID>/romfs/...` (RomFS/CRO) o `luma/titles/<TITLE-ID>/code.bin` (ExeFS, directamente bajo `<TITLE-ID>/`, sin subcarpeta `exefs/` ni punto inicial, conforme a Luma3DS) dentro de un ZIP; no se reconstruyen `.cia` ni `.cxi` desde ese flujo. `ProjectTools` sí puede reconstruir un `.3ds` desde un workspace completo.
 - El Title ID sale de `exheader.bin`; sin ese archivo no se puede exportar.
 - Las rutas relativas que llegan en un request pasan por `EditorSession.GetChildPath`, que rechaza
   cualquier cosa que se escape del root. Es un límite de confianza: no lo puentees.
