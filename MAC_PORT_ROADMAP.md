@@ -6,7 +6,7 @@ La matriz de perfiles confirmados de OWSE Gen. VII está en [OWSE_ED_STRUCTURE.m
 
 ## Estado actual de la web
 
-El port cubre los editores de datos y las herramientas de proyecto incluidas en pk3DS.WinForms. La comparación byte a byte contra Windows (`ctr-win2`, `net10.0-windows`) se completó con 17/17 coincidencias exactas y la validación en consola Nintendo 3DS física (Pokémon X `0004000000055D00`, Luma3DS v13.4) confirmó los tres flujos LayeredFS: ExeFS (`code.bin`), CRO + CRR (`DllBattle.cro` + `.crr/static.crr`) y RomFS (`a/0/1/2` con compresión LZSS). Como único pendiente menor en hardware real queda la instalación de un `.cia` reconstruido en consola física y la prueba de Gen. VII en consola real (la investigación Gen. VII adicional queda fuera de la paridad con Windows).
+El port cubre los editores de datos y las herramientas de proyecto incluidas en pk3DS.WinForms. La comparación byte a byte contra Windows (`ctr-win2`, `net10.0-windows`) se completó con 17/17 coincidencias exactas y la validación en consola Nintendo 3DS física (Luma3DS v13.4) confirmó los tres flujos LayeredFS en Gen. VI (Pokémon X `0004000000055D00`: ExeFS `code.bin`, CRO + CRR `DllBattle.cro` + `.crr/static.crr`, y RomFS `a/0/1/2` con compresión LZSS) y RomFS en Gen. VII (Pokémon Ultra Luna `00040000001B5100`: `a/0/1/7` Personal Stats). Como único pendiente menor en hardware real queda la instalación de un `.cia` reconstruido en consola física (la investigación Gen. VII adicional queda fuera de la paridad con Windows).
 
 > Mantené este documento sincronizado con el código **en el mismo commit** que agrega o completa un módulo. Ya se desincronizó una vez: cuatro editores figuraban como pendientes estando implementados.
 

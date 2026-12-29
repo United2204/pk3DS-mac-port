@@ -168,20 +168,20 @@ Se validó la carga real de parches LayeredFS en una consola **Nintendo 3DS fís
 1. **Ruta Luma3DS de `code.bin` (`EditorSession.cs`)**: en Luma3DS real, el reemplazo de código ejecutable debe ubicarse directamente en `luma/titles/<TITLE-ID>/code.bin` (sin subcarpeta `exefs/` ni punto inicial `.code.bin`). Se corrigieron `EditorSession.ExportExeFs` y `CreateLayeredFsArchive` para emitir `luma/titles/<TITLE-ID>/code.bin` y `changedFiles: ["code.bin"]`.
 2. **`encdata` LZSS e índices en X/Y (`WildGen6Editor.cs`)**: en Pokémon X (`a/0/1/2`), las 360 áreas (`0..359`) están comprimidas con LZSS y `zonedata` ocupa el último índice (`360`). `WildGen6Archive` abría X/Y con `GetGARCData` y asumía `zonedata` en `0`, detectando solo 1/360 áreas. Se unificó `WildGen6Archive` con `GetlzGARCData("encdata")`, `FirstMapFile = 0` y `ZoneDataFileIndex = FileCount - 1` en X/Y, pasando a detectar las **53/360 áreas reales** de Kalos (con nombres reales como `259 · Route 2`) y preservando la compresión LZSS al guardar. La suite de tests se amplió a **353/353 tests** (3 tests nuevos en `XyWildRandomizerTests.cs`).
 
-#### Resultados confirmados en juego real (Pokémon X, `0004000000055D00`)
+#### Resultados confirmados en juego real
 
-- **ExeFS (`luma/titles/0004000000055D00/code.bin` — Shiny Rate 100%)**: confirmado en juego real (Fennekin inicial y Staryu salvaje aparecieron Shiny).
-- **CRO + CRR (`romfs/DllBattle.cro` + `romfs/.crr/static.crr` — Type Chart Gen. VI)**: confirmado en combate real con Luma3DS v13.4 (Arañazo tipo Normal marcó súper eficaz).
-- **RomFS (`romfs/a/0/1/2` — Wild Encounters Randomizer con compresión LZSS)**: confirmado en juego real (Staryu salvaje en Ruta 2 tras el fix de `WildGen6Archive`).
+- **Pokémon X (`0004000000055D00`) — ExeFS (`luma/titles/0004000000055D00/code.bin` — Shiny Rate 100%)**: confirmado en juego real (Fennekin inicial y Staryu salvaje aparecieron Shiny).
+- **Pokémon X (`0004000000055D00`) — CRO + CRR (`romfs/DllBattle.cro` + `romfs/.crr/static.crr` — Type Chart Gen. VI)**: confirmado en combate real con Luma3DS v13.4 (Arañazo tipo Normal marcó súper eficaz).
+- **Pokémon X (`0004000000055D00`) — RomFS (`romfs/a/0/1/2` — Wild Encounters Randomizer con compresión LZSS)**: confirmado en juego real (Staryu salvaje en Ruta 2 tras el fix de `WildGen6Archive`).
+- **Pokémon Ultra Luna (`00040000001B5100`) — RomFS Gen. VII (`romfs/a/0/1/7` — Personal Stats Randomizer)**: confirmado en juego real con Luma3DS v13.4 (tipos randomizados visibles en el resumen del equipo, p. ej. Aegislash Lucha/Hielo).
 
 ## Lo que todavía no está validado
 
-La validación del 28 de diciembre de 2026 confirmó en consola Nintendo 3DS física (Pokémon X, Luma3DS v13.4) la instalación de ZIPs LayeredFS y el funcionamiento real en juego de los tres tipos de parche: ExeFS (`code.bin`), CRO + CRR (`DllBattle.cro` + `.crr/static.crr`) y RomFS (`a/0/1/2` con compresión LZSS).
+La validación del 28 de diciembre de 2026 confirmó en consola Nintendo 3DS física (Luma3DS v13.4) la instalación de ZIPs LayeredFS y el funcionamiento real en juego de los tres tipos de parche en Gen. VI (Pokémon X: ExeFS `code.bin`, CRO + CRR `DllBattle.cro` + `.crr/static.crr`, y RomFS `a/0/1/2` con compresión LZSS) y de RomFS en Gen. VII (Pokémon Ultra Luna: `a/0/1/7` Personal Stats).
 
 Queda como único pendiente menor en hardware real:
 
 - instalación y arranque de un `.cia` reconstruido en una consola física compatible;
-- prueba en consola física de juegos **Gen. VII** (SM/USUM);
 - flujo completo de parche de redirección (`rom2:` + `a0/`) con un dump de actualización oficial (`update CIA v1.x`).
 
 > La instalación y apertura del CIA generado se validaron manualmente en Azahar. Esa prueba confirma el formato para el emulador, pero no reemplaza la validación en hardware ni mide el rendimiento de emulación.
